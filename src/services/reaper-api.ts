@@ -25,10 +25,13 @@ export class ReaperAPI {
      * Update online state and notify listeners
      */
     private setOnlineState(online: boolean): void {
-        if (this._isOnline !== online) {
-            this._isOnline = online;
-            this.onlineListeners.forEach(listener => listener(online));
+        // Early return if state hasn't changed - prevents unnecessary listener notifications
+        if (this._isOnline === online) {
+            return;
         }
+
+        this._isOnline = online;
+        this.onlineListeners.forEach(listener => listener(online));
     }
 
     /**
