@@ -134,8 +134,9 @@ export class ReaperRemote extends LitElement {
     private isOnline = true;
 
     private unsubscribeConnection?: () => void;
+    private wakeLock: WakeLockSentinel | null = null;
 
-    connectedCallback() {
+    async connectedCallback() {
         super.connectedCallback();
         this.startPolling();
 
@@ -146,6 +147,9 @@ export class ReaperRemote extends LitElement {
 
         // Set initial state
         this.isOnline = reaperAPI.isOnline;
+
+        // Request wake lock to prevent screen from sleeping
+        await this.requestWakeLock();
     }
 
     disconnectedCallback() {
@@ -155,6 +159,32 @@ export class ReaperRemote extends LitElement {
         // Unsubscribe from connection changes
         if (this.unsubscribeConnection) {
             this.unsubscribeConnection();
+        }
+
+        // Release wake lock
+        this.releaseWakeLock();
+    }
+
+    private async requestWakeLock(): Promise<void> {
+        try {
+            if ('wakeLock' in navigator) {
+                this.wakeLock = await navigator.wakeLock.request('screen');
+                console.log('Wake Lock active');
+
+                // Re-request wake lock when it's released (e.g., when tab becomes inactive)
+                this.wakeLock.addEventListener('release', () => {
+                    console.log('Wake Lock released');
+                });
+            }
+        } catch (error) {
+            console.error('Wake Lock request failed:', error);
+        }
+    }
+
+    private releaseWakeLock(): void {
+        if (this.wakeLock) {
+            this.wakeLock.release();
+            this.wakeLock = null;
         }
     }
 
