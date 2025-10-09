@@ -148,8 +148,13 @@ export class ReaperRemote extends LitElement {
         // Set initial state
         this.isOnline = reaperAPI.isOnline;
 
-        // Request wake lock to prevent screen from sleeping
-        await this.requestWakeLock();
+        // Listen for visibility changes to manage wake lock
+        document.addEventListener('visibilitychange', this.handleVisibilityChange);
+
+        // Request wake lock if page is currently visible
+        if (document.visibilityState === 'visible') {
+            await this.requestWakeLock();
+        }
     }
 
     disconnectedCallback() {
@@ -161,19 +166,27 @@ export class ReaperRemote extends LitElement {
             this.unsubscribeConnection();
         }
 
+        // Remove visibility change listener
+        document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+
         // Release wake lock
         this.releaseWakeLock();
     }
 
     private async requestWakeLock(): Promise<void> {
         try {
+            // Don't request if we already have an active wake lock
+            if (this.wakeLock) {
+                return;
+            }
+
             if ('wakeLock' in navigator) {
                 this.wakeLock = await navigator.wakeLock.request('screen');
                 console.log('Wake Lock active');
 
-                // Re-request wake lock when it's released (e.g., when tab becomes inactive)
                 this.wakeLock.addEventListener('release', () => {
                     console.log('Wake Lock released');
+                    this.wakeLock = null;
                 });
             }
         } catch (error) {
@@ -187,6 +200,16 @@ export class ReaperRemote extends LitElement {
             this.wakeLock = null;
         }
     }
+
+    private handleVisibilityChange = async (): Promise<void> => {
+        if (document.visibilityState === 'visible') {
+            // Page is visible, request wake lock
+            await this.requestWakeLock();
+        } else {
+            // Page is hidden, release wake lock
+            this.releaseWakeLock();
+        }
+    };
 
     private startPolling(): void {
         this.pollInterval = window.setInterval(() => {
