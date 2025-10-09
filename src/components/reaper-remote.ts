@@ -131,7 +131,7 @@ export class ReaperRemote extends LitElement {
     private timePosition = '0:00.000';
 
     @state()
-    private isOnline = true;
+    private isOnline = false;
 
     private unsubscribeConnection?: () => void;
     private wakeLock: WakeLockSentinel | null = null;

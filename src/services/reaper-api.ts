@@ -3,7 +3,7 @@ import { REAPER_COMMANDS } from '../types/index';
 
 export class ReaperAPI {
     private onlineListeners: Set<(online: boolean) => void> = new Set();
-    private _isOnline = true;
+    private _isOnline = false;
 
     /**
      * Subscribe to online/offline state changes
